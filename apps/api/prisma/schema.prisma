@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum RequestPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RequestStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum CryptoKeyStatus {
+  ACTIVE
+  RETIRED
+  REVOKED
+}
+
+enum CryptoKeyPurpose {
+  SIGNING
+  KEY_ENCAPSULATION
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Char(36)
+  name        String   @unique @db.VarChar(50)
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id               String           @id @default(uuid()) @db.Char(36)
+  name             String           @db.VarChar(100)
+  email            String           @unique @db.VarChar(255)
+  passwordHash     String           @db.VarChar(255)
+  roleId           String           @db.Char(36)
+  isActive         Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  role             Role             @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  createdRequests  ServiceRequest[] @relation("CreatedRequests")
+  assignedRequests ServiceRequest[] @relation("AssignedRequests")
+  comments         RequestComment[]
+  sessions         UserSession[]
+  auditLogs        AuditLog[]       @relation("AuditActor")
+
+  @@index([roleId])
+  @@index([isActive])
+  @@map("users")
+}
+
+model ServiceRequest {
+  id           String          @id @default(uuid()) @db.Char(36)
+  reference    String          @unique @db.VarChar(32)
+  title        String          @db.VarChar(160)
+  description  String          @db.Text
+  priority     RequestPriority
+  status       RequestStatus   @default(OPEN)
+  createdById  String          @db.Char(36)
+  assignedToId String?         @db.Char(36)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  resolvedAt   DateTime?
+
+  createdBy    User             @relation("CreatedRequests", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo   User?            @relation("AssignedRequests", fields: [assignedToId], references: [id], onDelete: SetNull)
+  comments     RequestComment[]
+  auditLogs    AuditLog[]       @relation("AuditRequest")
+
+  @@index([status])
+  @@index([priority])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([createdAt])
+  @@map("service_requests")
+}
+
+model RequestComment {
+  id          String              @id @default(uuid()) @db.Char(36)
+  requestId   String              @db.Char(36)
+  authorId    String              @db.Char(36)
+  content     String              @db.Text
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  request     ServiceRequest      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author      User                @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  attachments CommentAttachment[]
+
+  @@index([requestId, createdAt])
+  @@index([authorId])
+  @@map("request_comments")
+}
+
+model CommentAttachment {
+  id         String         @id @default(uuid()) @db.Char(36)
+  commentId  String         @db.Char(36)
+  fileName   String         @db.VarChar(255)
+  mimeType   String         @db.VarChar(128)
+  sizeBytes  Int
+  storageKey String         @db.VarChar(255)
+  createdAt  DateTime       @default(now())
+
+  comment    RequestComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([commentId])
+  @@map("comment_attachments")
+}
+
+model UserSession {
+  id          String    @id @default(uuid()) @db.Char(36)
+  userId      String    @db.Char(36)
+  tokenDigest String    @unique @db.VarChar(128)
+  csrfToken   String    @db.VarChar(128)
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model AuditLog {
+  id                 String   @id @default(uuid()) @db.Char(36)
+  actorId            String?  @db.Char(36)
+  requestId          String?  @db.Char(36)
+  action             String   @db.VarChar(64)
+  eventPayload       Json
+  payloadHash        String   @db.VarChar(128)
+  previousHash       String?  @db.VarChar(128)
+  signature          String   @db.Text
+  signatureKeyId     String   @db.VarChar(128)
+  signatureAlgorithm String   @db.VarChar(64)
+  createdAt          DateTime @default(now())
+
+  actor              User?           @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  request            ServiceRequest? @relation("AuditRequest", fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([requestId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model CryptoKey {
+  id                   String           @id @default(uuid()) @db.Char(36)
+  keyId                String           @unique @db.VarChar(128)
+  algorithm            String           @db.VarChar(64)
+  purpose              CryptoKeyPurpose
+  publicKey            String           @db.Text
+  keyVersion           Int
+  status               CryptoKeyStatus  @default(ACTIVE)
+  externalKeyReference String           @db.VarChar(255)
+  createdAt            DateTime         @default(now())
+  expiresAt            DateTime?
+  retiredAt            DateTime?
+
+  @@index([purpose, status])
+  @@map("crypto_keys")
+}

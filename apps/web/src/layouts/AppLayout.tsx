@@ -1,7 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   ClipboardList,
-  LayoutDashboard,
   LogOut,
   Menu,
   ShieldAlert,
@@ -29,7 +28,6 @@ export function AppLayout() {
   const { data: user } = useCurrentUser();
   const logoutMutation = useLogoutMutation();
 
-  const canViewDashboard = user?.permissions.includes(Permission.REQUEST_READ_ALL);
   const canManageUsers = user?.permissions.includes(Permission.USER_MANAGE);
   const canReadAudit = user?.permissions.includes(Permission.AUDIT_READ);
 
@@ -39,7 +37,6 @@ export function AppLayout() {
   };
 
   const navItems = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, show: Boolean(canViewDashboard) },
     { to: '/requests', label: 'Service Requests', icon: ClipboardList, show: true },
     { to: '/admin/users', label: 'Users & Roles', icon: Users, show: Boolean(canManageUsers) },
     { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldAlert, show: Boolean(canReadAudit) },

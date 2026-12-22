@@ -2,7 +2,6 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Permission } from '@idesk/shared';
 import { AppLayout } from '@/layouts/AppLayout';
 import { LoginPage } from '@/features/authentication/components/LoginPage';
-import { DashboardPage } from '@/features/dashboard/components/DashboardPage';
 import { RequestsListPage } from '@/features/requests/components/RequestsListPage';
 import { RequestDetailPage } from '@/features/requests/components/RequestDetailPage';
 import { UsersPage } from '@/features/users/components/UsersPage';
@@ -22,14 +21,7 @@ export function AppRouter() {
             </ProtectedRoute>
           }
         >
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute requiredPermission={Permission.REQUEST_READ_ALL}>
-                <DashboardPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/dashboard" element={<Navigate to="/requests" replace />} />
           <Route path="/requests" element={<RequestsListPage />} />
           <Route path="/requests/:id" element={<RequestDetailPage />} />
           <Route

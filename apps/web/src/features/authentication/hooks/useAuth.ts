@@ -23,7 +23,6 @@ export function useLoginMutation() {
     mutationFn: (input: LoginInput) => loginRequest(input),
     onSuccess: (user) => {
       queryClient.setQueryData(AUTH_QUERY_KEY, user);
-      toast.success(`Signed in as ${user.name}`);
     },
   });
 }

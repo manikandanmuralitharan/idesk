@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   LogOut,
-  Menu,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -27,6 +29,7 @@ export function AppLayout() {
   const collapsed = useAppSelector((s) => s.ui.sidebarCollapsed);
   const { data: user } = useCurrentUser();
   const logoutMutation = useLogoutMutation();
+  const [tooltip, setTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
 
   const canManageUsers = user?.permissions.includes(Permission.USER_MANAGE);
   const canReadAudit = user?.permissions.includes(Permission.AUDIT_READ);
@@ -46,10 +49,22 @@ export function AppLayout() {
     <div className="flex min-h-screen bg-background text-foreground">
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-border bg-card md:sticky md:top-0 md:flex md:h-screen md:flex-col transition-all duration-200',
+          'relative z-40 hidden shrink-0 border-r border-border bg-card md:sticky md:top-0 md:flex md:h-screen md:flex-col transition-all duration-200',
           collapsed ? 'w-16' : 'w-60',
         )}
       >
+        <button
+          type="button"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() => dispatch(toggleSidebar())}
+          className="absolute -right-3 top-4 z-40 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+        >
+          {collapsed ? (
+            <ChevronRight className="h-3.5 w-3.5" />
+          ) : (
+            <ChevronLeft className="h-3.5 w-3.5" />
+          )}
+        </button>
         <div className="flex h-14 items-center gap-2.5 border-b border-border px-4">
           <Link to="/requests" className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
@@ -70,9 +85,21 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                title={collapsed ? item.label : undefined}
+                onMouseEnter={(e) => {
+                  if (!collapsed) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setTooltip({
+                    label: item.label,
+                    top: rect.top + rect.height / 2,
+                    left: rect.right + 10,
+                  });
+                }}
+                onMouseLeave={() => setTooltip(null)}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    collapsed && 'justify-center px-0',
                     isActive
                       ? 'bg-secondary text-foreground'
                       : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
@@ -85,6 +112,16 @@ export function AppLayout() {
             );
           })}
         </nav>
+
+        {collapsed && tooltip && (
+          <div
+            role="tooltip"
+            style={{ top: tooltip.top, left: tooltip.left }}
+            className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white shadow-md"
+          >
+            {tooltip.label}
+          </div>
+        )}
 
         {user && !collapsed && (
           <div className="border-t border-border px-4 py-3">
@@ -101,15 +138,6 @@ export function AppLayout() {
       <div className="flex flex-1 flex-col min-w-0">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:px-6">
           <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hidden md:inline-flex"
-              aria-label="Toggle sidebar"
-              onClick={() => dispatch(toggleSidebar())}
-            >
-              <Menu className="h-4 w-4" />
-            </Button>
             <nav className="flex items-center gap-2 md:hidden">
               {navItems.map((item) => (
                 <NavLink

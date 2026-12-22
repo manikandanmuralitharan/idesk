@@ -254,6 +254,18 @@ export class RequestsService {
       });
     }
 
+    const trimmedResolution = input.resolutionNote?.trim();
+    if (
+      nextStatus === RequestStatus.RESOLVED &&
+      (!trimmedResolution || trimmedResolution.length < 5)
+    ) {
+      throw new BadRequestException({
+        error: 'VALIDATION_ERROR',
+        message:
+          'Resolution note (at least 5 characters) is required when resolving a request',
+      });
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
       const req = await tx.serviceRequest.update({
         where: { id },
@@ -261,6 +273,9 @@ export class RequestsService {
           status: nextStatus as PrismaStatus,
           resolvedAt:
             nextStatus === RequestStatus.RESOLVED ? new Date() : existing.resolvedAt,
+          ...(nextStatus === RequestStatus.RESOLVED
+            ? { resolutionNote: trimmedResolution }
+            : {}),
         },
         include: {
           createdBy: { select: { id: true, name: true, email: true } },
@@ -276,6 +291,7 @@ export class RequestsService {
           reference: req.reference,
           fromStatus: currentStatus,
           toStatus: nextStatus,
+          ...(trimmedResolution ? { resolutionNote: trimmedResolution } : {}),
         },
       });
 
@@ -383,6 +399,7 @@ export class RequestsService {
     createdAt: Date;
     updatedAt: Date;
     resolvedAt: Date | null;
+    resolutionNote: string | null;
   }): ServiceRequestItem {
     return {
       id: row.id,
@@ -396,6 +413,7 @@ export class RequestsService {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+      resolutionNote: row.resolutionNote ?? null,
     };
   }
 }

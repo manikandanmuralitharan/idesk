@@ -26,13 +26,28 @@ export const createRequestSchema = z.object({
   createdById: z.string().uuid().optional(),
 });
 
-export const updateRequestStatusSchema = z.object({
-  status: z.enum([
-    RequestStatus.OPEN,
-    RequestStatus.IN_PROGRESS,
-    RequestStatus.RESOLVED,
-  ]),
-});
+export const updateRequestStatusSchema = z
+  .object({
+    status: z.enum([
+      RequestStatus.OPEN,
+      RequestStatus.IN_PROGRESS,
+      RequestStatus.RESOLVED,
+    ]),
+    resolutionNote: z
+      .string()
+      .trim()
+      .max(2000, 'Resolution note must be at most 2000 characters')
+      .optional(),
+  })
+  .refine(
+    (data) =>
+      data.status !== RequestStatus.RESOLVED ||
+      (data.resolutionNote !== undefined && data.resolutionNote.length >= 5),
+    {
+      message: 'Resolution note must be at least 5 characters',
+      path: ['resolutionNote'],
+    },
+  );
 
 export const assignRequestSchema = z.object({
   assignedToId: z.string().uuid('Valid support agent ID is required').nullable(),

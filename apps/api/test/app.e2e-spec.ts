@@ -128,14 +128,27 @@ describe('Service Request Tracker E2E (api/v1)', () => {
       .send({ status: 'IN_PROGRESS' })
       .expect(200);
 
-    const resolved = await support.agent
+    // Resolving without resolutionNote is rejected
+    await support.agent
       .patch(`/api/v1/requests/${requestId}/status`)
       .set('X-CSRF-Token', support.csrfToken)
       .send({ status: 'RESOLVED' })
+      .expect(400);
+
+    const resolved = await support.agent
+      .patch(`/api/v1/requests/${requestId}/status`)
+      .set('X-CSRF-Token', support.csrfToken)
+      .send({
+        status: 'RESOLVED',
+        resolutionNote: 'Replaced degraded battery and verified charging.',
+      })
       .expect(200);
 
     expect(resolved.body.status).toBe('RESOLVED');
     expect(resolved.body.resolvedAt).toBeTruthy();
+    expect(resolved.body.resolutionNote).toBe(
+      'Replaced degraded battery and verified charging.',
+    );
 
     // Logout revokes session
     await emp.agent

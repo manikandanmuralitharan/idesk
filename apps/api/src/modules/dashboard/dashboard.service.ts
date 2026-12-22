@@ -76,6 +76,7 @@ export class DashboardService {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+      resolutionNote: row.resolutionNote ?? null,
     }));
 
     if (actor.role === RoleName.SUPPORT_AGENT) {

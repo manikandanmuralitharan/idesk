@@ -63,6 +63,7 @@ export interface ServiceRequestItem {
   createdAt: string;
   updatedAt: string;
   resolvedAt: string | null;
+  resolutionNote: string | null;
 }
 
 export interface CommentAttachmentItem {

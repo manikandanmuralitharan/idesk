@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -25,6 +26,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -33,6 +42,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import {
   PriorityBadge,
   StatusBadge,
@@ -107,8 +117,30 @@ export function RequestDetailPage() {
     enabled: Boolean(canAssign),
   });
 
+  const [resolveOpen, setResolveOpen] = useState(false);
+  const [resolutionNote, setResolutionNote] = useState('');
+  const [resolutionError, setResolutionError] = useState<string | null>(null);
+
   const updateStatusMutation = useUpdateStatusMutation(id);
   const assignMutation = useAssignRequestMutation(id);
+
+  const handleConfirmResolve = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = resolutionNote.trim();
+    if (trimmed.length < 5) {
+      setResolutionError(
+        'Please enter at least 5 characters explaining the resolution.',
+      );
+      return;
+    }
+    setResolutionError(null);
+    await updateStatusMutation.mutateAsync({
+      status: RequestStatus.RESOLVED,
+      resolutionNote: trimmed,
+    });
+    setResolutionNote('');
+    setResolveOpen(false);
+  };
 
   if (isLoading) {
     return (
@@ -214,7 +246,14 @@ export function RequestDetailPage() {
                   key={next}
                   size="sm"
                   disabled={updateStatusMutation.isPending}
-                  onClick={() => updateStatusMutation.mutate({ status: next })}
+                  onClick={() => {
+                    if (next === RequestStatus.RESOLVED) {
+                      setResolutionError(null);
+                      setResolveOpen(true);
+                    } else {
+                      updateStatusMutation.mutate({ status: next });
+                    }
+                  }}
                 >
                   Move to {next.replace('_', ' ')}
                 </Button>
@@ -421,10 +460,59 @@ export function RequestDetailPage() {
               </div>
 
 
+              {req.resolutionNote && (
+                <div className="pt-3">
+                  <p className="mb-1.5 text-xs font-medium text-emerald-700">
+                    Resolution Summary
+                  </p>
+                  <div className="rounded-md border border-emerald-200 bg-emerald-50/70 p-2.5 text-sm leading-relaxed text-emerald-950">
+                    {req.resolutionNote}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
       </div>
+
+      <Dialog open={resolveOpen} onOpenChange={setResolveOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Resolve Service Request</DialogTitle>
+            <DialogDescription>
+              Provide a brief summary of how {req.reference} was resolved.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleConfirmResolve} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="resolution-note">Resolution Note</Label>
+              <Textarea
+                id="resolution-note"
+                placeholder="e.g., Replaced faulty laptop battery and verified charging..."
+                value={resolutionNote}
+                onChange={(e) => setResolutionNote(e.target.value)}
+              />
+              {resolutionError && (
+                <p className="text-xs text-destructive">{resolutionError}</p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setResolveOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={updateStatusMutation.isPending}>
+                {updateStatusMutation.isPending
+                  ? 'Resolving...'
+                  : 'Confirm Resolution'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

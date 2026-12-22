@@ -47,6 +47,15 @@ export class UpdateRequestStatusDto {
     message: 'Status must be one of OPEN, IN_PROGRESS, RESOLVED',
   })
   status!: RequestStatus;
+
+  @ApiPropertyOptional({ minLength: 5, maxLength: 2000 })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'Resolution note must be a string' })
+  @MaxLength(2000, {
+    message: 'Resolution note must not exceed 2000 characters',
+  })
+  resolutionNote?: string;
 }
 
 export class AssignRequestDto {

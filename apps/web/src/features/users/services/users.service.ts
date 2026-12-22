@@ -11,6 +11,10 @@ export async function listUsers(role?: RoleName): Promise<UserSummary[]> {
   return apiFetch<UserSummary[]>(`/users${qs}`);
 }
 
+export async function listRequesterOptions(): Promise<UserSummary[]> {
+  return apiFetch<UserSummary[]>('/users/requesters');
+}
+
 export async function createUser(input: CreateUserInput): Promise<UserSummary> {
   return apiFetch<UserSummary>('/users', {
     method: 'POST',

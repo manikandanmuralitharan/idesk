@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import {
   createRequestSchema,
   type CreateRequestInput,
   RequestPriority,
+  RoleName,
 } from '@idesk/shared';
 import { Plus } from 'lucide-react';
 import { ApiError } from '@/lib/api-client';
+import { useCurrentUser } from '@/features/authentication/hooks/useAuth';
+import { listRequesterOptions } from '@/features/users/services/users.service';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -31,6 +35,17 @@ import { useCreateRequestMutation } from '../hooks/useRequests';
 
 export function CreateRequestDialog() {
   const [open, setOpen] = useState(false);
+  const { data: currentUser } = useCurrentUser();
+  const canCreateForOthers =
+    currentUser?.role === RoleName.ADMIN ||
+    currentUser?.role === RoleName.SUPPORT_AGENT;
+
+  const { data: requesterOptions = [] } = useQuery({
+    queryKey: ['users', 'requesters'],
+    queryFn: listRequesterOptions,
+    enabled: Boolean(open && canCreateForOthers),
+  });
+
   const createMutation = useCreateRequestMutation();
 
   const {
@@ -45,6 +60,7 @@ export function CreateRequestDialog() {
       title: '',
       description: '',
       priority: RequestPriority.MEDIUM,
+      createdById: undefined,
     },
   });
 
@@ -86,6 +102,40 @@ export function CreateRequestDialog() {
               className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
             >
               {apiError}
+            </div>
+          )}
+
+          {canCreateForOthers && (
+            <div className="space-y-1.5">
+              <Label htmlFor="req-for">Request For</Label>
+              <Controller
+                name="createdById"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? 'SELF'}
+                    onValueChange={(val) =>
+                      field.onChange(val === 'SELF' ? undefined : val)
+                    }
+                  >
+                    <SelectTrigger id="req-for">
+                      <SelectValue placeholder="Myself" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="SELF">
+                        Myself ({currentUser?.name})
+                      </SelectItem>
+                      {requesterOptions
+                        .filter((u) => u.id !== currentUser?.id)
+                        .map((u) => (
+                          <SelectItem key={u.id} value={u.id}>
+                            {u.name} ({u.email})
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           )}
 

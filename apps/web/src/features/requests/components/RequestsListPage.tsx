@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RequestPriority, RequestStatus } from '@idesk/shared';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import { formatDateTime } from '@/lib/utils';
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { cn, formatDateTime } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -45,8 +45,18 @@ export function RequestsListPage() {
     pageSize: 10,
   });
 
+  const hasActiveFilters =
+    Boolean(search.trim()) || status !== 'ALL' || priority !== 'ALL';
+
+  const statusTabs: Array<{ value: RequestStatus | 'ALL'; label: string }> = [
+    { value: 'ALL', label: 'All' },
+    { value: RequestStatus.OPEN, label: 'Open' },
+    { value: RequestStatus.IN_PROGRESS, label: 'In Progress' },
+    { value: RequestStatus.RESOLVED, label: 'Resolved' },
+  ];
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">
@@ -59,14 +69,44 @@ export function RequestsListPage() {
         <CreateRequestDialog />
       </div>
 
-      <Card className="p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Filter by status"
+          className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary/50 p-1"
+        >
+          {statusTabs.map((tab) => {
+            const active = status === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setStatus(tab.value);
+                  setPage(1);
+                }}
+                className={cn(
+                  'rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  active
+                    ? 'bg-card text-foreground shadow-2xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               aria-label="Search requests"
               placeholder="Search title or reference..."
-              className="pl-9"
+              className="h-8 pl-8 text-xs"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -76,34 +116,17 @@ export function RequestsListPage() {
           </div>
 
           <Select
-            value={status}
-            onValueChange={(v) => {
-              setStatus(v as RequestStatus | 'ALL');
-              setPage(1);
-            }}
-          >
-            <SelectTrigger aria-label="Filter by status">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Statuses</SelectItem>
-              {Object.values(RequestStatus).map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s.replace('_', ' ')}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select
             value={priority}
             onValueChange={(v) => {
               setPriority(v as RequestPriority | 'ALL');
               setPage(1);
             }}
           >
-            <SelectTrigger aria-label="Filter by priority">
-              <SelectValue placeholder="All Priorities" />
+            <SelectTrigger
+              aria-label="Filter by priority"
+              className="h-8 w-36 text-xs"
+            >
+              <SelectValue placeholder="Priority" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">All Priorities</SelectItem>
@@ -119,7 +142,7 @@ export function RequestsListPage() {
             value={sortOrder}
             onValueChange={(v) => setSortOrder(v as 'asc' | 'desc')}
           >
-            <SelectTrigger aria-label="Sort order">
+            <SelectTrigger aria-label="Sort order" className="h-8 w-32 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -127,8 +150,26 @@ export function RequestsListPage() {
               <SelectItem value="asc">Oldest First</SelectItem>
             </SelectContent>
           </Select>
+
+          {hasActiveFilters && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 text-xs text-muted-foreground"
+              onClick={() => {
+                setSearch('');
+                setStatus('ALL');
+                setPriority('ALL');
+                setPage(1);
+              }}
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear
+            </Button>
+          )}
         </div>
-      </Card>
+      </div>
 
       <Card>
         {isLoading ? (

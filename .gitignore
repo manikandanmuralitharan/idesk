@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.vite/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+**/dev-keystore/
+uploads/
+*.pem
+*.key
+*.crt
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+coverage/

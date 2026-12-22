@@ -1,0 +1,25 @@
+{
+  "name": "service-request-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Internal Service Request Tracker with NestJS, Prisma, MySQL, React, shadcn/ui, and Post-Quantum Cryptography",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@idesk/api",
+    "dev:web": "npm run dev --workspace=@idesk/web",
+    "build": "npm run build --workspace=@idesk/shared && npm run build --workspace=@idesk/api && npm run build --workspace=@idesk/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspace=@idesk/api && npm run test --workspace=@idesk/web",
+    "test:e2e": "npm run test:e2e --workspace=@idesk/api",
+    "prisma:generate": "npm run prisma:generate --workspace=@idesk/api",
+    "prisma:migrate": "npm run prisma:migrate --workspace=@idesk/api",
+    "prisma:seed": "npm run prisma:seed --workspace=@idesk/api"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
+}

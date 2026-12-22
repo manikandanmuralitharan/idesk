@@ -114,6 +114,7 @@ export function UsersPage() {
 
   const createForm = useForm<CreateUserInput>({
     resolver: zodResolver(createUserSchema),
+    mode: 'onChange',
     defaultValues: {
       name: '',
       email: '',
@@ -307,9 +308,15 @@ export function UsersPage() {
 
       <Card>
         {isLoading ? (
-          <div className="space-y-3 p-5">
+          <div className="divide-y divide-border p-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+              <div key={i} className="flex items-center gap-4 py-3">
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-4 w-48 flex-1" />
+                <Skeleton className="h-5 w-24 rounded-full" />
+                <Skeleton className="h-5 w-16 rounded-full" />
+                <Skeleton className="h-8 w-28" />
+              </div>
             ))}
           </div>
         ) : filteredUsers.length === 0 ? (

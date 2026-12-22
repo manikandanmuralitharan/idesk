@@ -1,4 +1,7 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import * as path from 'node:path';
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+dotenv.config();
 import { PrismaClient, RequestPriority, RequestStatus } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { ROLE_PERMISSIONS, RoleName } from '@idesk/shared';
@@ -74,6 +77,7 @@ async function main(): Promise<void> {
 
   const employeeId = users.get('employee@example.com')!;
   const supportId = users.get('support@example.com')!;
+  const adminId = users.get('admin@example.com')!;
 
   const sampleRequests = [
     {
@@ -119,18 +123,99 @@ async function main(): Promise<void> {
       createdById: employeeId,
       assignedToId: supportId,
       resolvedAt: new Date(Date.now() - 86400_000),
+      resolutionNote:
+        'Replaced defective 27-inch DisplayPort monitor with spare unit and verified 60Hz output.',
     },
   ];
 
+  const requestMap = new Map<string, string>();
   for (const req of sampleRequests) {
-    await prisma.serviceRequest.upsert({
+    const upsertedReq = await prisma.serviceRequest.upsert({
       where: { reference: req.reference },
-      update: {},
+      update: {
+        ...(req.resolutionNote ? { resolutionNote: req.resolutionNote } : {}),
+      },
       create: req,
     });
+    requestMap.set(req.reference, upsertedReq.id);
   }
 
-  console.log('Seed completed: 3 roles, 3 demo users, 4 sample service requests.');
+  const sampleComments: Array<{
+    reference: string;
+    authorId: string;
+    content: string;
+    minutesAgo: number;
+  }> = [
+    {
+      reference: 'SR-2026-0002',
+      authorId: supportId,
+      content: 'Hi Jordan, I am reviewing your IntelliJ Ultimate license allocation now.',
+      minutesAgo: 95,
+    },
+    {
+      reference: 'SR-2026-0002',
+      authorId: supportId,
+      content: 'Can you confirm whether you need the Windows x64 or Apple Silicon installer?',
+      minutesAgo: 93,
+    },
+    {
+      reference: 'SR-2026-0002',
+      authorId: employeeId,
+      content: 'Windows x64 please. Thank you!',
+      minutesAgo: 80,
+    },
+    {
+      reference: 'SR-2026-0003',
+      authorId: adminId,
+      content: 'Assigned to Alex for urgent staging VPN group provisioning.',
+      minutesAgo: 45,
+    },
+    {
+      reference: 'SR-2026-0003',
+      authorId: supportId,
+      content: 'Checking your IAM group membership and firewall policy.',
+      minutesAgo: 30,
+    },
+    {
+      reference: 'SR-2026-0004',
+      authorId: supportId,
+      content: 'Swapped the monitor at Desk 4B and tested DisplayPort stability for 15 minutes.',
+      minutesAgo: 1500,
+    },
+    {
+      reference: 'SR-2026-0004',
+      authorId: employeeId,
+      content: 'Confirmed, no more flickering. Thanks!',
+      minutesAgo: 1460,
+    },
+  ];
+
+  let seededComments = 0;
+  for (const ref of new Set(sampleComments.map((c) => c.reference))) {
+    const requestId = requestMap.get(ref);
+    if (!requestId) continue;
+    const existingCount = await prisma.requestComment.count({
+      where: { requestId },
+    });
+    if (existingCount === 0) {
+      const items = sampleComments.filter((c) => c.reference === ref);
+      for (const item of items) {
+        await prisma.requestComment.create({
+          data: {
+            requestId,
+            authorId: item.authorId,
+            content: item.content,
+            createdAt: new Date(Date.now() - item.minutesAgo * 60_000),
+          },
+        });
+        seededComments += 1;
+      }
+    }
+  }
+
+  console.log(
+    `Seed completed: 3 roles, 3 demo users, 4 sample service requests, ${seededComments} chat comments.`,
+  );
 }
 
 main()

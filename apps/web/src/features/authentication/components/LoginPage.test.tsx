@@ -27,21 +27,21 @@ describe('LoginPage', () => {
       screen.getByRole('button', { name: /sign in/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Employee' }),
-    ).toBeInTheDocument();
+      screen.getAllByRole('button', { name: 'Employee' }).length,
+    ).toBeGreaterThan(0);
   });
 
-  it('validates invalid email and missing password before submitting', async () => {
+  it('validates invalid email while typing and missing password on submit', async () => {
     const user = userEvent.setup();
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderLogin();
 
     await user.type(screen.getByLabelText(/email/i), 'bad-email');
-    await user.click(screen.getByRole('button', { name: /sign in/i }));
-
     expect(
       await screen.findByText(/valid email address is required/i),
     ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
     expect(
       await screen.findByText(/password is required/i),
     ).toBeInTheDocument();

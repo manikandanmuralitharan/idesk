@@ -4,10 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 import { loginSchema, type LoginInput } from '@idesk/shared';
 import {
-  CheckCircle2,
   Eye,
   EyeOff,
   Headset,
+  Loader2,
   Lock,
   Mail,
   ShieldAlert,
@@ -22,38 +22,46 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLoginMutation } from '../hooks/useAuth';
 
-const ROLE_PREVIEWS = [
+const ROLES = [
   {
     key: 'Employee',
-    title: 'Employee',
     email: 'employee@example.com',
     pass: 'Employee@12345',
     icon: Users,
-    summary: 'Submit hardware, software, or access requests and chat with support.',
+    tagline: 'Create requests & track live updates.',
+    stepIndex: 0,
   },
   {
     key: 'Support',
-    title: 'Support Agent',
     email: 'support@example.com',
     pass: 'Support@12345',
     icon: Headset,
-    summary: 'Work assigned tickets, transition status, and attach diagnostics.',
+    tagline: 'Resolve assigned tickets with chat & notes.',
+    stepIndex: 1,
   },
   {
     key: 'Admin',
-    title: 'Administrator',
     email: 'admin@example.com',
     pass: 'Admin@12345',
     icon: UserCheck,
-    summary: 'Assign agents, manage users & roles, and verify PQC audit trails.',
+    tagline: 'Assign agents, manage users & audit logs.',
+    stepIndex: 2,
   },
 ] as const;
+
+const WORKFLOW_STEPS = ['Open', 'In Progress', 'Resolved'] as const;
 
 export function LoginPage() {
   const navigate = useNavigate();
   const loginMutation = useLoginMutation();
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<string | null>(null);
+  const [selectedRole, setSelectedRole] = useState<string>('Employee');
+  const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(
+    null,
+  );
+
+  const activeRole =
+    ROLES.find((r) => r.key === selectedRole) ?? ROLES[0];
 
   const {
     register,
@@ -62,10 +70,11 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
+    mode: 'onChange',
     defaultValues: { email: '', password: '' },
   });
 
-  const selectDemoRole = (role: (typeof ROLE_PREVIEWS)[number]) => {
+  const selectDemoRole = (role: (typeof ROLES)[number]) => {
     setSelectedRole(role.key);
     setValue('email', role.email, { shouldValidate: true });
     setValue('password', role.pass, { shouldValidate: true });
@@ -89,98 +98,121 @@ export function LoginPage() {
 
   return (
     <div className="grid min-h-screen bg-slate-50 lg:grid-cols-2">
-      <div className="hidden lg:flex flex-col justify-between bg-slate-900 p-10 text-slate-100">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white">
+      <div className="relative hidden overflow-hidden bg-slate-900 p-10 text-slate-100 lg:flex lg:flex-col lg:justify-between">
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl transition-transform duration-700 ease-out',
+            activeRole.stepIndex === 1 && 'translate-x-6 translate-y-12 scale-110',
+            activeRole.stepIndex === 2 && '-translate-x-10 translate-y-24 scale-125',
+            focusedField === 'password' && 'bg-sky-500/15',
+          )}
+        />
+
+        <div className="relative flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white transition-transform duration-300 hover:scale-105">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <span className="text-sm font-semibold uppercase tracking-wider">
-            iDesk Service Tracker
+            iDesk
           </span>
         </div>
 
-        <div className="max-w-md space-y-6">
+        <div className="relative max-w-md space-y-6 animate-fade-slide-up">
           <div className="space-y-2">
             <h2 className="text-2xl font-semibold tracking-tight text-white">
-              Internal IT &amp; Facility Operations, Unified.
+              Service Operations, Simplified.
             </h2>
-            <p className="text-sm leading-relaxed text-slate-300">
-              Select a role below to preview its workspace or enter your
-              credentials to sign in.
+            <p className="text-sm text-slate-400">
+              Submit, assign, and resolve internal requests.
             </p>
           </div>
 
-          <div className="space-y-2.5">
-            {ROLE_PREVIEWS.map((role) => {
+          <div className="flex items-center gap-2">
+            {ROLES.map((role) => {
               const Icon = role.icon;
-              const active = selectedRole === role.key;
+              const isSelected = activeRole.key === role.key;
               return (
                 <button
                   key={role.key}
                   type="button"
+                  onMouseEnter={() => setSelectedRole(role.key)}
                   onClick={() => selectDemoRole(role)}
                   className={cn(
-                    'flex w-full items-start gap-3 rounded-lg border p-3.5 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400',
-                    active
-                      ? 'border-emerald-400/70 bg-white/10 shadow-sm'
-                      : 'border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/[0.08]',
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400',
+                    isSelected
+                      ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200 shadow-xs scale-[1.03]'
+                      : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25 hover:text-white',
                   )}
                 >
-                  <div
-                    className={cn(
-                      'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
-                      active
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-white/10 text-slate-300',
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-white">
-                        {role.title}
-                      </span>
-                      {active && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Selected
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-300">
-                      {role.summary}
-                    </p>
-                  </div>
+                  <Icon className="h-3.5 w-3.5" />
+                  {role.key}
                 </button>
               );
             })}
           </div>
+
+          <div className="space-y-4 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-xs transition-all duration-300">
+            <p
+              key={activeRole.key}
+              className="text-xs text-slate-200 animate-fade-slide-up"
+            >
+              {activeRole.tagline}
+            </p>
+
+            <div className="flex items-center gap-2 pt-1">
+              {WORKFLOW_STEPS.map((step, idx) => {
+                const reached = idx <= activeRole.stepIndex;
+                return (
+                  <div key={step} className="flex flex-1 items-center gap-2">
+                    <div className="flex-1 space-y-1">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className={cn(
+                            'h-full rounded-full transition-all duration-500 ease-out',
+                            reached ? 'w-full bg-emerald-400' : 'w-0 bg-emerald-400',
+                          )}
+                        />
+                      </div>
+                      <span
+                        className={cn(
+                          'block text-[10px] transition-colors duration-300',
+                          reached ? 'text-emerald-300' : 'text-slate-500',
+                        )}
+                      >
+                        {step}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        <p className="text-xs text-slate-400">
+        <p className="relative text-xs text-slate-500">
           iDesk Enterprise Service Desk
         </p>
       </div>
 
       <div className="flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-sm rounded-lg border border-border bg-card p-6 shadow-sm">
+        <div className="w-full max-w-sm rounded-lg border border-border bg-card p-6 shadow-sm animate-fade-slide-up">
           <div className="mb-6 flex flex-col items-center text-center lg:items-start lg:text-left">
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground lg:hidden">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <h1 className="text-lg font-semibold tracking-tight text-foreground">
-              Sign in to your account
+              Sign in
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Enter your corporate credentials to continue.
+              Enter your credentials to continue.
             </p>
           </div>
 
           {apiError && (
             <div
               role="alert"
-              className="mb-4 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+              className="mb-4 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 animate-fade-slide-up"
             >
               <ShieldAlert className="h-4 w-4 shrink-0" />
               <span>{apiError}</span>
@@ -197,15 +229,23 @@ export function LoginPage() {
                 Email Address
               </Label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Mail
+                  className={cn(
+                    'pointer-events-none absolute left-3 top-2.5 h-4 w-4 transition-colors duration-200',
+                    focusedField === 'email'
+                      ? 'text-foreground'
+                      : 'text-muted-foreground',
+                  )}
+                />
                 <Input
                   id="email"
                   type="email"
                   autoComplete="email"
                   placeholder="name@company.com"
-                  className="pl-9 transition-shadow"
+                  className="pl-9 transition-all duration-200"
+                  onFocus={() => setFocusedField('email')}
                   {...register('email', {
-                    onChange: () => setSelectedRole(null),
+                    onBlur: () => setFocusedField(null),
                   })}
                 />
               </div>
@@ -221,22 +261,30 @@ export function LoginPage() {
                 Password
               </Label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Lock
+                  className={cn(
+                    'pointer-events-none absolute left-3 top-2.5 h-4 w-4 transition-colors duration-200',
+                    focusedField === 'password'
+                      ? 'text-foreground'
+                      : 'text-muted-foreground',
+                  )}
+                />
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  className="pl-9 pr-9 transition-shadow"
+                  className="pl-9 pr-9 transition-all duration-200"
+                  onFocus={() => setFocusedField('password')}
                   {...register('password', {
-                    onChange: () => setSelectedRole(null),
+                    onBlur: () => setFocusedField(null),
                   })}
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2.5 top-2.5 text-muted-foreground transition-colors hover:text-foreground focus:outline-none cursor-pointer"
+                  className="absolute right-2.5 top-2.5 text-muted-foreground transition-transform duration-150 hover:scale-110 hover:text-foreground focus:outline-none cursor-pointer"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -254,16 +302,23 @@ export function LoginPage() {
 
             <Button
               type="submit"
-              className="w-full transition-transform active:scale-[0.99]"
+              className="w-full transition-all duration-150 active:scale-[0.98]"
               disabled={isSubmitting || loginMutation.isPending}
             >
-              {loginMutation.isPending ? 'Signing in...' : 'Sign in'}
+              {loginMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                'Sign in'
+              )}
             </Button>
           </form>
 
           <div className="mt-5 flex items-center justify-center gap-2 border-t border-border pt-4 text-[11px] text-muted-foreground">
             <span>Demo:</span>
-            {ROLE_PREVIEWS.map((role) => {
+            {ROLES.map((role) => {
               const active = selectedRole === role.key;
               return (
                 <button
@@ -271,9 +326,9 @@ export function LoginPage() {
                   type="button"
                   onClick={() => selectDemoRole(role)}
                   className={cn(
-                    'rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer',
+                    'rounded-full px-2.5 py-0.5 font-medium transition-all duration-200 cursor-pointer',
                     active
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-primary text-primary-foreground shadow-2xs'
                       : 'bg-secondary text-foreground/80 hover:bg-secondary/80 hover:text-foreground',
                   )}
                 >

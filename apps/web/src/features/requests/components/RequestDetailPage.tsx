@@ -103,7 +103,7 @@ export function RequestDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const { data: user } = useCurrentUser();
   const { data: req, isLoading, error } = useRequestDetail(id);
-  const { data: comments = [] } = useComments(id);
+  const { data: comments = [], isLoading: commentsLoading } = useComments(id);
   const { data: auditData } = useRequestAuditLogs(id);
 
   const canUpdateStatus = user?.permissions.includes(
@@ -144,9 +144,22 @@ export function RequestDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-48 w-full" />
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="space-y-2 border-b border-border pb-5">
+          <Skeleton className="h-4 w-44" />
+          <Skeleton className="h-8 w-80" />
+          <div className="flex gap-2">
+            <Skeleton className="h-5 w-20 rounded-full" />
+            <Skeleton className="h-5 w-16 rounded-full" />
+          </div>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <Skeleton className="h-9 w-56" />
+            <Skeleton className="h-80 w-full rounded-lg" />
+          </div>
+          <Skeleton className="h-72 w-full rounded-lg" />
+        </div>
       </div>
     );
   }
@@ -280,6 +293,7 @@ export function RequestDetailPage() {
                 requestId={id}
                 comments={comments}
                 currentUserId={user?.id}
+                isLoading={commentsLoading}
               />
             </TabsContent>
 

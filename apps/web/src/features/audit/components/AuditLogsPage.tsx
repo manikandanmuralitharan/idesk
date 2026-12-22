@@ -71,9 +71,16 @@ export function AuditLogsPage() {
 
       <Card>
         {isLoading ? (
-          <div className="space-y-3 p-5">
+          <div className="divide-y divide-border p-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+              <div key={i} className="flex items-center gap-4 py-3">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-4 w-28 flex-1" />
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-5 w-20 rounded-full" />
+                <Skeleton className="h-4 w-28" />
+              </div>
             ))}
           </div>
         ) : !data || data.items.length === 0 ? (

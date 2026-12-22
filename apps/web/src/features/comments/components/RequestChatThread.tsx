@@ -5,6 +5,7 @@ import type {
 } from '@idesk/shared';
 import {
   FileText,
+  Loader2,
   MessageSquare,
   Paperclip,
   SendHorizontal,
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAddCommentMutation } from '../hooks/useComments';
 import { compressAttachmentIfImage } from '../utils/file-compression';
@@ -23,6 +25,7 @@ interface RequestChatThreadProps {
   requestId: string;
   comments: RequestCommentItem[];
   currentUserId?: string;
+  isLoading?: boolean;
 }
 
 const BLOCKED_CODE_EXTENSIONS = new Set([
@@ -83,6 +86,7 @@ export function RequestChatThread({
   requestId,
   comments,
   currentUserId,
+  isLoading = false,
 }: RequestChatThreadProps) {
   const [content, setContent] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -167,7 +171,20 @@ export function RequestChatThread({
 
       <CardContent className="p-0">
         <div className="max-h-[460px] overflow-y-auto bg-secondary/20 px-4 py-4 space-y-3">
-          {comments.length === 0 ? (
+          {isLoading ? (
+            <div className="space-y-4 py-2">
+              <div className="flex items-start gap-2.5">
+                <Skeleton className="h-8 w-8 rounded-full" />
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3 w-28" />
+                  <Skeleton className="h-12 w-60 rounded-2xl" />
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <Skeleton className="h-10 w-48 rounded-2xl" />
+              </div>
+            </div>
+          ) : comments.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
               No messages yet. Start the conversation below or attach a screenshot.
             </div>
@@ -380,7 +397,11 @@ export function RequestChatThread({
                 (!content.trim() && files.length === 0)
               }
             >
-              <SendHorizontal className="h-4 w-4" />
+              {addCommentMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <SendHorizontal className="h-4 w-4" />
+              )}
             </Button>
           </div>
         </div>

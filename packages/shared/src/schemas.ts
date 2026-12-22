@@ -23,6 +23,7 @@ export const createRequestSchema = z.object({
     RequestPriority.HIGH,
     RequestPriority.CRITICAL,
   ]),
+  createdById: z.string().uuid().optional(),
 });
 
 export const updateRequestStatusSchema = z.object({

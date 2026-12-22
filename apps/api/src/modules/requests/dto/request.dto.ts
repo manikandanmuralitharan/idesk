@@ -34,6 +34,11 @@ export class CreateRequestDto {
     message: 'Priority must be one of LOW, MEDIUM, HIGH, CRITICAL',
   })
   priority!: RequestPriority;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID('4', { message: 'createdById must be a valid UUID' })
+  createdById?: string;
 }
 
 export class UpdateRequestStatusDto {

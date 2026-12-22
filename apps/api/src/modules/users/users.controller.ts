@@ -35,6 +35,13 @@ export class UsersController {
     return this.usersService.listUsers(role);
   }
 
+  @Get('requesters')
+  @RequirePermissions(Permission.REQUEST_READ_ALL)
+  async listRequesterOptions(): Promise<UserSummary[]> {
+    const users = await this.usersService.listUsers();
+    return users.filter((u) => u.isActive);
+  }
+
   @Get(':id')
   @RequirePermissions(Permission.USER_MANAGE)
   getUser(@Param('id', new ParseUUIDPipe()) id: string): Promise<UserSummary> {

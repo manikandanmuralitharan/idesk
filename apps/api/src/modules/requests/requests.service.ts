@@ -50,6 +50,28 @@ export class RequestsService {
     input: CreateRequestInput,
     actor: AuthUser,
   ): Promise<ServiceRequestItem> {
+    let targetCreatedById = actor.id;
+    if (input.createdById && input.createdById !== actor.id) {
+      if (
+        actor.role !== RoleName.ADMIN &&
+        actor.role !== RoleName.SUPPORT_AGENT
+      ) {
+        throw new ForbiddenException(
+          'Only support agents and administrators can create requests for other users',
+        );
+      }
+      const targetUser = await this.prisma.user.findUnique({
+        where: { id: input.createdById },
+        select: { id: true, isActive: true },
+      });
+      if (!targetUser || !targetUser.isActive) {
+        throw new BadRequestException(
+          'Selected requester does not exist or is inactive',
+        );
+      }
+      targetCreatedById = targetUser.id;
+    }
+
     const year = new Date().getFullYear();
     const suffix = String(randomInt(1000, 9999));
     const count = await this.prisma.serviceRequest.count();
@@ -63,7 +85,7 @@ export class RequestsService {
           description: input.description,
           priority: input.priority as PrismaPriority,
           status: PrismaStatus.OPEN,
-          createdById: actor.id,
+          createdById: targetCreatedById,
         },
         include: {
           createdBy: { select: { id: true, name: true, email: true } },
@@ -80,6 +102,9 @@ export class RequestsService {
           title: req.title,
           priority: req.priority,
           status: req.status,
+          ...(targetCreatedById !== actor.id
+            ? { onBehalfOfUserId: targetCreatedById }
+            : {}),
         },
       });
 
